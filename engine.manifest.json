@@ -1,0 +1,37 @@
+{
+  "name": "Persona",
+  "version": "1.0.0",
+  "personal_use": true,
+  "description": "Deterministic humanizer linter, ATS CV keyword/quantification scorer, and geometric SVG validator.",
+  "entrypoint": "persona.py",
+  "runtime": "python3",
+  "commands": [
+    "humanize-lint",
+    "ats-check",
+    "svg-check",
+    "voice-score",
+    "star-lint"
+  ],
+  "testCmd": "python -m unittest discover -s tests -p \"test_*.py\"",
+  "pinnedSources": [
+    {
+      "repo": "Repos/Dodaios-ste80-humanizer",
+      "sha": "cec946b5cd81ebe39f90b593dd7f286bfa9627c2",
+      "license": "MIT",
+      "mechanism": "Pass 1 AI tells (§1-§26) and Pass 2 STE80 sentence length, active voice, and burstiness rules (SKILL.md)"
+    },
+    {
+      "repo": "Repos/career-ops",
+      "sha": "237ef47450d80484b2516fc4ff8e977f303a4372",
+      "license": "MIT",
+      "mechanism": "ATS single-column parser hygiene, STAR story-bank validation, writing style calibration, and quantification scoring"
+    },
+    {
+      "repo": "Repos/fatihaydost-brand-identity-skill",
+      "sha": "4639362602153ddeed49b593dd7f286bfa9627c2",
+      "license": "MIT",
+      "mechanism": "Geometric SVG viewBox, outlined-path, raster/filter, color-discipline validation, and brand verbal voice scoring"
+    }
+  ],
+  "testCommand": "python -m unittest discover -s tests -p \"test_*.py\""
+}
