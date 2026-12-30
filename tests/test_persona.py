@@ -197,6 +197,36 @@ Things got much better and everyone was happy.
             self.assertEqual(v_res.returncode, 0, v_res.stderr)
             self.assertEqual(json.loads(v_res.stdout)["command"], "voice-score")
 
+    def test_ste80_tells_numeric_en_dash_and_fidelity_check(self):
+        # Numeric en-dash range passes; chatbot/ing-rider/repeated-opening detected
+        clean_range = persona.lint_humanize("We ran 2020–2026 benchmarks.")
+        self.assertEqual(clean_range["summary"]["fail"], 0)
+
+        tells = persona.lint_humanize(
+            "Great question! We built a comprehensive system, highlighting key wins.\n"
+            "We shipped fast. We tested it. We deployed it."
+        )
+        codes = {f["code"] for f in tells["findings"]}
+        self.assertIn("chatbot-tell", codes)
+        self.assertIn("ai-cliche", codes)
+        self.assertIn("ing-rider", codes)
+        self.assertIn("repeated-opening", codes)
+
+        fid_bad = persona.check_fidelity(
+            "Use `sync_vps.py` to deploy 11 tools to https://example.com.",
+            "Deploy tools to production.",
+        )
+        self.assertFalse(fid_bad["passed"])
+        self.assertEqual(fid_bad["dropped_numbers"], ["11"])
+        self.assertEqual(fid_bad["dropped_code"], ["sync_vps.py"])
+        self.assertEqual(fid_bad["dropped_urls"], ["https://example.com"])
+
+        fid_good = persona.check_fidelity(
+            "Deploy 11 tools to https://example.com.",
+            "We deployed 11 tools at https://example.com today",
+        )
+        self.assertTrue(fid_good["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

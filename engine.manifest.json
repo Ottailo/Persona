@@ -10,13 +10,14 @@
     "ats-check",
     "svg-check",
     "voice-score",
-    "star-lint"
+    "star-lint",
+    "fidelity-check"
   ],
   "testCmd": "python -m unittest discover -s tests -p \"test_*.py\"",
   "pinnedSources": [
     {
       "repo": "Repos/Dodaios-ste80-humanizer",
-      "sha": "cec946b5cd81ebe39f90b593dd7f286bfa9627c2",
+      "sha": "cec946b5cd81ebe39f90b7a308c5f8d0e9419791",
       "license": "MIT",
       "mechanism": "Pass 1 AI tells (§1-§26) and Pass 2 STE80 sentence length, active voice, and burstiness rules (SKILL.md)"
     },

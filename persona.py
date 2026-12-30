@@ -48,6 +48,21 @@ AI_CLICHES = (
     "unlock",
     "fostering",
     "highlighting",
+    "comprehensive",
+    "realm",
+    "streamline",
+    "empower",
+    "harness",
+    "vibrant",
+    "enhance",
+    "groundbreaking",
+    "world-class",
+    "best-in-class",
+    "renowned",
+    "stunning",
+    "breathtaking",
+    "moreover",
+    "furthermore",
 )
 
 FLUFF_PHRASES = (
@@ -100,7 +115,7 @@ def lint_humanize(text: str, max_chars: int | None = None) -> dict[str, Any]:
 
     prose = _strip_code_and_urls(text)
     for lineno, raw_line in enumerate(prose.splitlines(), start=1):
-        if "\u2014" in raw_line or "\u2013" in raw_line or " -- " in raw_line:
+        if "\u2014" in raw_line or " \u2013 " in raw_line or " -- " in raw_line:
             add("FAIL", "em-dash", "Em-dash/en-dash detected; use period, comma, or colon.", line=lineno)
 
         for word in AI_CLICHES:
@@ -111,12 +126,35 @@ def lint_humanize(text: str, max_chars: int | None = None) -> dict[str, Any]:
             if phrase in raw_line.lower():
                 add("FAIL", "fluff-staging", f"Staged fluff phrase '{phrase}' detected.", line=lineno)
 
-        if re.search(r"(?i)\bnot just\b.{1,60}\bbut\b|\bit's not\b.{1,40}\bit's\b", raw_line):
+        if re.search(r"(?i)\bnot just\b.{1,60}\bbut\b|\bit's not\b.{1,40}\bit's\b|\bisn't just about\b", raw_line):
             add("WARN", "not-x-but-y", "Contrast framing ('Not X, but Y') detected; state the point directly.", line=lineno)
+
+        if re.search(r"(?i)^(?:great question|certainly|of course|sure,|absolutely!)|(?:i hope this helps|let me know if|would you like me to|feel free to|happy to help)", raw_line.strip()):
+            add("FAIL", "chatbot-tell", "Chatbot opener/closer detected.", line=lineno)
+
+        if re.search(r"(?i),\s*(?:highlighting|underscoring|emphasizing|ensuring|reflecting|showcasing|fostering|cultivating|contributing to)\b", raw_line):
+            add("WARN", "ing-rider", "Trailing participial '-ing' rider detected; split into a concrete sentence.", line=lineno)
+
+        if re.search(r"(?i)\b(?:could|may|might)\s+(?:potentially|possibly|arguably)\b", raw_line):
+            add("WARN", "stacked-hedge", "Stacked hedge ('might potentially') detected.", line=lineno)
+
+        if re.search(r"(?i)\bplays a (?:pivotal|crucial|key|vital) role\b|\bmarks a (?:significant|major) milestone\b", raw_line):
+            add("WARN", "inflation", "Empty significance inflation phrase detected.", line=lineno)
+
+        if re.match(r"^\s*[-*]\s+\*\*[^*]+:\*\*", raw_line):
+            add("WARN", "bold-colon-list", "Bold-colon list template ('- **Label:**') detected.", line=lineno)
 
         for bait_pat in ENGAGEMENT_BAIT:
             if re.search(bait_pat, raw_line, re.IGNORECASE):
                 add("FAIL", "engagement-bait", "Engagement-bait closer detected.", line=lineno)
+
+    # Repeated consecutive sentence openings (3+ sentences starting with the same word)
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", prose.strip()) if s.strip()]
+    openers = [re.match(r"([A-Za-z]+)", s).group(1).lower() for s in sents if re.match(r"([A-Za-z]+)", s)]
+    for a, b, c in zip(openers, openers[1:], openers[2:]):
+        if a == b == c:
+            add("WARN", "repeated-opening", f"3+ consecutive sentences start with '{a}'.")
+            break
 
     fail_count = sum(1 for f in findings if f["level"] == "FAIL")
     warn_count = sum(1 for f in findings if f["level"] == "WARN")
@@ -516,6 +554,28 @@ def lint_star(md_text: str) -> dict[str, Any]:
     }
 
 
+def check_fidelity(original: str, rewrite: str) -> dict[str, Any]:
+    """Verify a rewrite preserved numbers, URLs, and inline code/snake_case tokens (ste_check --compare pattern)."""
+    orig_nums = set(re.findall(r"\b\d+(?:\.\d+)?%?\b", original))
+    new_nums = set(re.findall(r"\b\d+(?:\.\d+)?%?\b", rewrite))
+    orig_urls = {u.rstrip(".,;:!?)\"]'") for u in re.findall(r"https?://\S+", original)}
+    new_urls = {u.rstrip(".,;:!?)\"]'") for u in re.findall(r"https?://\S+", rewrite)}
+    orig_code = set(re.findall(r"`([^`\n]+)`", original))
+    new_code = set(re.findall(r"`([^`\n]+)`", rewrite))
+
+    dropped_numbers = sorted(orig_nums - new_nums)
+    dropped_urls = sorted(orig_urls - new_urls)
+    dropped_code = sorted(orig_code - new_code)
+    passed = not dropped_numbers and not dropped_urls and not dropped_code
+    return {
+        "command": "fidelity-check",
+        "passed": passed,
+        "dropped_numbers": dropped_numbers,
+        "dropped_urls": dropped_urls,
+        "dropped_code": dropped_code,
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="persona", description="Persona humanizer, ATS CV, and SVG verification CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -546,6 +606,11 @@ def build_parser() -> argparse.ArgumentParser:
     star_p.add_argument("file_arg", nargs="?", help="Path to Markdown STAR story")
     star_p.add_argument("--file", help="Path to Markdown STAR story")
     star_p.add_argument("--json", action="store_true", help="Emit JSON output")
+
+    fid_p = sub.add_parser("fidelity-check", help="Verify rewrite preserved numbers, URLs, and inline code from original")
+    fid_p.add_argument("--original", required=True, help="Path to original text/markdown")
+    fid_p.add_argument("--rewrite", required=True, help="Path to rewritten text/markdown")
+    fid_p.add_argument("--json", action="store_true", help="Emit JSON output")
     return parser
 
 
@@ -626,6 +691,13 @@ def main(argv: list[str] | None = None) -> int:
             for f in report["findings"]:
                 print(f"  [{f['level']}] {f['code']}: {f['message']}")
         return 1 if report["summary"]["fail"] > 0 else 0
+
+    if args.command == "fidelity-check":
+        orig = Path(args.original).read_text(encoding="utf-8")
+        rew = Path(args.rewrite).read_text(encoding="utf-8")
+        report = check_fidelity(orig, rew)
+        print(json.dumps(report, indent=2))
+        return 0 if report["passed"] else 1
 
     return 2
 
