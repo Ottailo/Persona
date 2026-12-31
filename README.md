@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Persona Voice & Brand Studio Banner" width="100%" />
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/version-2.0.0-ec4899?style=flat-square" alt="Version 2.0.0" />
   <img src="https://img.shields.io/badge/tier-audit--studio-f472b6?style=flat-square" alt="Audit Studio" />
   <img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License" />
