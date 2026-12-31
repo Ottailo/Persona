@@ -18,7 +18,7 @@ DIRTY_PROSE = """Let's dive in! We leverage a robust, seamless architecture — 
 Thoughts?
 """
 
-CLEAN_CV = """# Samuel Ottailobhegbe
+CLEAN_CV = """# Jane Doe
 
 ## Experience
 - Built FastAPI policy engine handling 12,000 requests/day with PostgreSQL and Redis.
@@ -34,7 +34,7 @@ B.Sc. Computer Science, 2022
 SAMPLE_JD = """Seeking a Backend Engineer with Python, FastAPI, PostgreSQL, and Docker experience."""
 
 GOOD_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <title>Asfacile Mark</title>
+  <title>Demo Brand Mark</title>
   <path d="M16 16 H240 V240 H16 Z" fill="#111111"/>
 </svg>
 """
@@ -226,6 +226,14 @@ Things got much better and everyone was happy.
             "We deployed 11 tools at https://example.com today",
         )
         self.assertTrue(fid_good["passed"])
+
+    def test_studio_installer_check_json(self) -> None:
+        install_py = Path(__file__).resolve().parents[1] / "setup" / "install.py"
+        proc = subprocess.run([sys.executable, str(install_py), "--check", "--json"], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["studio"], "Persona")
+        self.assertIn("core", payload["profiles"])
 
 
 if __name__ == "__main__":

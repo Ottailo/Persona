@@ -1,6 +1,8 @@
 {
   "name": "Persona",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "studioTier": "audit",
+  "maxSourceFiles": 25,
   "personal_use": true,
   "description": "Deterministic humanizer linter, ATS CV keyword/quantification scorer, and geometric SVG validator.",
   "entrypoint": "persona.py",
